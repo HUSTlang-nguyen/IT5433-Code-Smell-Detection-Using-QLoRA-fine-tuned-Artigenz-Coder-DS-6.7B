@@ -1,0 +1,115 @@
+<html><head><title>10. Results Comparison</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 20px; background: #f9f9f9; }
+    table { border-collapse: collapse; margin: 10px 0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: right; font-size: 13px; }
+    th { background: #2c3e50; color: white; font-weight: 600; }
+    tr:nth-child(even) { background: #f2f6fa; }
+    tr:hover { background: #e8f0fe; }
+    h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 5px; }
+</style>
+</head><body>
+<h2>10. Results Comparison</h2>
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>model</th>
+      <th>group</th>
+      <th>n</th>
+      <th>accuracy</th>
+      <th>f1</th>
+      <th>mcc</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>XGBoost + TF-IDF word n-gram</td>
+      <td>ComplexConditional</td>
+      <td>449</td>
+      <td>0.8597</td>
+      <td>0.8651</td>
+      <td>0.7220</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>XGBoost + TF-IDF word n-gram</td>
+      <td>ComplexMethod</td>
+      <td>450</td>
+      <td>0.9822</td>
+      <td>0.9825</td>
+      <td>0.9651</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>XGBoost + TF-IDF word n-gram</td>
+      <td>FeatureEnvy</td>
+      <td>450</td>
+      <td>0.7844</td>
+      <td>0.7949</td>
+      <td>0.5719</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>XGBoost + TF-IDF word n-gram</td>
+      <td>MultifacetedAbstraction</td>
+      <td>351</td>
+      <td>0.8547</td>
+      <td>0.7935</td>
+      <td>0.6818</td>
+    </tr>
+    <tr>
+      <th>6</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>ComplexConditional</td>
+      <td>449</td>
+      <td>0.9889</td>
+      <td>0.9890</td>
+      <td>0.9780</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>ComplexMethod</td>
+      <td>450</td>
+      <td>0.9756</td>
+      <td>0.9761</td>
+      <td>0.9522</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>FeatureEnvy</td>
+      <td>450</td>
+      <td>0.8044</td>
+      <td>0.8247</td>
+      <td>0.6258</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>MultifacetedAbstraction</td>
+      <td>351</td>
+      <td>0.8319</td>
+      <td>0.7511</td>
+      <td>0.6278</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</body></html>

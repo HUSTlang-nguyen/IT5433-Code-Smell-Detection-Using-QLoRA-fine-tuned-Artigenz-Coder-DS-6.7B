@@ -1,0 +1,364 @@
+======================================================================
+  CODE SMELL DETECTION — FULL TRAINING OUTPUT SUMMARY
+  Model: Artigenz-Coder-DS-6.7B + QLoRA 4-bit
+  Dataset: DeepLearningSmells (Java, 11,283 samples)
+  Platform: Kaggle GPU T4 x2
+======================================================================
+
+
+======================================================================
+  # Code Smell Detection: XGBoost Baseline + Artigenz-Coder-DS-6.7B QLoRA
+======================================================================
+
+======================================================================
+  ## 1. Install Dependencies
+======================================================================
+
+[Cell 1] Section: 1. Install Dependencies
+--------------------------------------------------
+Base dependencies ready
+
+[Cell 2] Section: 1. Install Dependencies
+--------------------------------------------------
+Kaggle API OK
+
+======================================================================
+  ## 2. Configuration
+======================================================================
+
+[Cell 3] Section: 2. Configuration
+--------------------------------------------------
+
+======================================================================
+  ## 3. Utility Functions
+======================================================================
+
+[Cell 4] Section: 3. Utility Functions
+--------------------------------------------------
+work_dir: /kaggle/working/code_smell
+
+======================================================================
+  ## 4. Locate and Load Java Dataset
+======================================================================
+
+[Cell 5] Section: 4. Locate and Load Java Dataset
+--------------------------------------------------
+Java dataset: /kaggle/input/datasets/neikhn207/dataset-raw-source-code/dataset_java
+['ComplexConditional_1', 'ComplexConditional_2', 'ComplexMethod_1', 'ComplexMethod_2', 'FeatureEnvy_1', 'FeatureEnvy_2', 'MultifacetedAbstraction_1', 'MultifacetedAbstraction_2', 'readme.txt']
+
+======================================================================
+  ### 4.1 Merge Split Archives
+======================================================================
+
+[Cell 6] Section: 4.1 Merge Split Archives
+--------------------------------------------------
+ComplexMethod                -> ComplexMethod.7z (115.3 MB)
+ComplexConditional           -> ComplexConditional.7z (114.2 MB)
+FeatureEnvy                  -> FeatureEnvy.7z (110.8 MB)
+MultifacetedAbstraction      -> MultifacetedAbstraction.7z (110.3 MB)
+
+======================================================================
+  ### 4.2 Sample and Extract Source Files
+======================================================================
+
+[Cell 7] Section: 4.2 Sample and Extract Source Files
+--------------------------------------------------
+  📋 Table: tables/dataset_archive_stats.html
+smell  archive_positive  archive_negative  \
+0            ComplexMethod             45273           2227302   
+1       ComplexConditional             20379           2252196   
+2              FeatureEnvy              3429            316069   
+3  MultifacetedAbstraction               847            318651   
+
+   selected_positive  selected_negative  
+0               1500               1500  
+1               1500               1500  
+2               1500               1500  
+3                847               1500
+Dataset rows after duplicate removal: 11283
+  📋 Table: tables/dataset_class_distribution.html
+label                       0     1
+smell                              
+ComplexConditional       1493  1484
+ComplexMethod            1496  1493
+FeatureEnvy              1496  1495
+MultifacetedAbstraction  1493   833
+
+======================================================================
+  ## 5. Exploratory Data Analysis
+======================================================================
+
+[Cell 8] Section: 5. Exploratory Data Analysis
+--------------------------------------------------
+  📊 Image: images/01_eda_dataset_overview.png
+Code length stats:
+  📋 Table: tables/code_length_statistics.html
+count    mean      std   min     25%     50%  \
+smell                                                                    
+ComplexConditional       2977.0  1081.0   2154.0  14.0   178.0   513.0   
+ComplexMethod            2989.0  1521.0   3399.0  16.0   177.0   812.0   
+FeatureEnvy              2991.0  6519.0  14103.0  16.0  1026.0  2617.0   
+MultifacetedAbstraction  2326.0  6537.0  20943.0  26.0   794.0  2268.0   
+
+                            75%       max  
+smell                                      
+ComplexConditional       1250.0   73177.0  
+ComplexMethod            1799.0   75587.0  
+FeatureEnvy              6716.0  284772.0  
+MultifacetedAbstraction  6272.0  566995.0
+
+======================================================================
+  ## 6. Train / Validation / Test Split
+======================================================================
+
+[Cell 9] Section: 6. Train / Validation / Test Split
+--------------------------------------------------
+Split distribution:
+  📋 Table: tables/train_val_test_split.html
+smell  label       split     n
+0        ComplexConditional      0        test   225
+1        ComplexConditional      0       train  1045
+2        ComplexConditional      0  validation   223
+3        ComplexConditional      1        test   224
+4        ComplexConditional      1       train  1038
+5        ComplexConditional      1  validation   222
+6             ComplexMethod      0        test   225
+7             ComplexMethod      0       train  1047
+8             ComplexMethod      0  validation   224
+9             ComplexMethod      1        test   225
+10            ComplexMethod      1       train  1045
+11            ComplexMethod      1  validation   223
+12              FeatureEnvy      0        test   225
+13              FeatureEnvy      0       train  1047
+14              FeatureEnvy      0  validation   224
+15              FeatureEnvy      1        test   225
+16              FeatureEnvy      1       train  1046
+17              FeatureEnvy      1  validation   224
+18  MultifacetedAbstraction      0        test   225
+19  MultifacetedAbstraction      0       train  1045
+20  MultifacetedAbstraction      0  validation   223
+21  MultifacetedAbstraction      1        test   126
+22  MultifacetedAbstraction      1       train   583
+23  MultifacetedAbstraction      1  validation   124
+Train: 7896, Val: 1687, Test: 1700
+
+======================================================================
+  ## 7. Metrics
+======================================================================
+
+======================================================================
+  ## 8. Baseline: XGBoost + TF-IDF Word N-gram
+======================================================================
+
+[Cell 11] Section: 8. Baseline: XGBoost + TF-IDF Word N-gram
+--------------------------------------------------
+Parameters: { "use_label_encoder" } are not used.
+bst.update(dtrain, iteration=i, fobj=obj)
+Baseline results:
+  📋 Table: tables/baseline_xgboost_results.html
+model    scope                    group     n  \
+0  XGBoost + TF-IDF word n-gram  overall                      all  1700   
+1  XGBoost + TF-IDF word n-gram    smell       ComplexConditional   449   
+2  XGBoost + TF-IDF word n-gram    smell            ComplexMethod   450   
+3  XGBoost + TF-IDF word n-gram    smell              FeatureEnvy   450   
+4  XGBoost + TF-IDF word n-gram    smell  MultifacetedAbstraction   351   
+
+   accuracy  precision    recall        f1       mcc   roc_auc  
+0  0.871176   0.843787  0.891250  0.866869  0.743307  0.940874  
+1  0.859688   0.831276  0.901786  0.865096  0.722017  0.936270  
+2  0.982222   0.965665  1.000000  0.982533  0.965055  0.992000  
+3  0.784444   0.758065  0.835556  0.794926  0.571885  0.842983  
+4  0.854701   0.809917  0.777778  0.793522  0.681838  0.924586
+
+======================================================================
+  ## 9. LLM: Artigenz-Coder-DS-6.7B + QLoRA
+======================================================================
+
+======================================================================
+  ### 9.1 Install LLM Dependencies
+======================================================================
+
+[Cell 12] Section: 9.1 Install LLM Dependencies
+--------------------------------------------------
+LLM dependencies ready
+
+======================================================================
+  ### 9.2 Prompt Format & Dataset
+======================================================================
+
+[Cell 13] Section: 9.2 Prompt Format & Dataset
+--------------------------------------------------
+Language: Java
+Target smell: ComplexMethod
+Definition: A method that is too long, performs too many responsibilities, or is difficult to understand.
+Code:
+private List<NavLink> registerNavLinks(){
+Repository r=getRepository();
+RepositoryModel model=getRepositoryModel();
+PageParameters params=null;
+PageParameters objectParams=null;
+if (!StringUtils.isEmpty(repositoryName)) {
+params=WicketUtils.newRepositoryParameter(getRepositoryName());
+objectParams=params;
+if (isCommitPage() && !StringUtils.isEmpty(objectId)) {
+RevCommit commit=JGitUtils.getCommit(r,objectId);
+if (commit != null) {
+String bestId=getBestCommitId(commit);
+if (!commit.getN
+/* ... middle truncated ... */
+new ExternalNavLink("gb.pages",PagesServlet.asLink(getRequest().getRel
+
+======================================================================
+  ### 9.3 Load Model with QLoRA
+======================================================================
+
+======================================================================
+  ### 9.4 Checkpoint Management
+======================================================================
+
+[Cell 15] Section: 9.4 Checkpoint Management
+--------------------------------------------------
+Checkpoint slug: ngocchau666/checkpoint
+Valid: True
+
+======================================================================
+  ### 9.5 Train
+======================================================================
+
+[Cell 16] Section: 9.5 Train
+--------------------------------------------------
+config.json:   0%|          | 0.00/879 [00:00<?, ?B/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+tokenizer_config.json: 0.00B [00:00, ?B/s]
+tokenizer.json: 0.00B [00:00, ?B/s]
+tokenizer.model:   0%|          | 0.00/500k [00:00<?, ?B/s]
+added_tokens.json:   0%|          | 0.00/458 [00:00<?, ?B/s]
+special_tokens_map.json:   0%|          | 0.00/482 [00:00<?, ?B/s]
+model.safetensors.index.json: 0.00B [00:00, ?B/s]
+Downloading (incomplete total...): 0.00B [00:00, ?B/s]
+Fetching 3 files:   0%|          | 0/3 [00:00<?, ?it/s]
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]
+generation_config.json:   0%|          | 0.00/119 [00:00<?, ?B/s]
+trainable params: 39,976,960 || all params: 6,780,489,728 || trainable%: 0.5896
+  📋 Table: tables/training_progress_log.html
+Checkpoint backup uploaded: step 200
+Checkpoint backup uploaded: step 400
+Checkpoint backup uploaded: step 494
+Checkpoint backup uploaded: final adapter
+Training complete. Adapter saved to: /kaggle/working/code_smell/checkpoints/Artigenz_Coder_DS_6_7B/adapter
+
+======================================================================
+  ### 9.6 Evaluate LLM
+======================================================================
+
+[Cell 17] Section: 9.6 Evaluate LLM
+--------------------------------------------------
+Validating: checkpoint-200
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]
+predict checkpoint-200:   0%|          | 0/1687 [00:00<?, ?it/s]
+MCC=0.7483, F1=0.8706
+Validating: checkpoint-400
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]
+predict checkpoint-400:   0%|          | 0/1687 [00:00<?, ?it/s]
+MCC=0.8072, F1=0.9004
+Validating: checkpoint-494
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]
+predict checkpoint-494:   0%|          | 0/1687 [00:00<?, ?it/s]
+MCC=0.8323, F1=0.9129
+Best checkpoint: checkpoint-494 (MCC=0.8323)
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]
+predict Artigenz-Coder-DS-6.7B QLoRA:   0%|          | 0/1700 [00:00<?, ?it/s]
+LLM Results:
+  📋 Table: tables/llm_qlora_results.html
+model    scope                    group     n  \
+0  Artigenz-Coder-DS-6.7B QLoRA  overall                      all  1700   
+1  Artigenz-Coder-DS-6.7B QLoRA    smell       ComplexConditional   449   
+2  Artigenz-Coder-DS-6.7B QLoRA    smell            ComplexMethod   450   
+3  Artigenz-Coder-DS-6.7B QLoRA    smell              FeatureEnvy   450   
+4  Artigenz-Coder-DS-6.7B QLoRA    smell  MultifacetedAbstraction   351   
+
+   accuracy  precision    recall        f1       mcc   roc_auc  
+0  0.904118   0.873388  0.931250  0.901391  0.809850  0.971314  
+1  0.988864   0.978166  1.000000  0.988962  0.977972  0.998849  
+2  0.975556   0.953390  1.000000  0.976139  0.952250  0.994074  
+3  0.804444   0.747292  0.920000  0.824701  0.625832  0.892128  
+4  0.831909   0.801802  0.706349  0.751055  0.627800  0.913457
+
+======================================================================
+  ## 10. Results Comparison
+======================================================================
+
+[Cell 18] Section: 10. Results Comparison
+--------------------------------------------------
+================================================================================
+OVERALL RESULTS COMPARISON
+================================================================================
+  📋 Table: tables/overall_comparison.html
+model     n  accuracy  precision  recall      f1  \
+0  XGBoost + TF-IDF word n-gram  1700    0.8712     0.8438  0.8912  0.8669   
+5  Artigenz-Coder-DS-6.7B QLoRA  1700    0.9041     0.8734  0.9312  0.9014   
+
+      mcc  roc_auc  
+0  0.7433   0.9409  
+5  0.8099   0.9713
+================================================================================
+PER-SMELL RESULTS
+================================================================================
+  📋 Table: tables/per_smell_comparison.html
+model                    group    n  accuracy  \
+1  XGBoost + TF-IDF word n-gram       ComplexConditional  449    0.8597   
+2  XGBoost + TF-IDF word n-gram            ComplexMethod  450    0.9822   
+3  XGBoost + TF-IDF word n-gram              FeatureEnvy  450    0.7844   
+4  XGBoost + TF-IDF word n-gram  MultifacetedAbstraction  351    0.8547   
+6  Artigenz-Coder-DS-6.7B QLoRA       ComplexConditional  449    0.9889   
+7  Artigenz-Coder-DS-6.7B QLoRA            ComplexMethod  450    0.9756   
+8  Artigenz-Coder-DS-6.7B QLoRA              FeatureEnvy  450    0.8044   
+9  Artigenz-Coder-DS-6.7B QLoRA  MultifacetedAbstraction  351    0.8319   
+
+       f1     mcc  
+1  0.8651  0.7220  
+2  0.9825  0.9651  
+3  0.7949  0.5719  
+4  0.7935  0.6818  
+6  0.9890  0.9780  
+7  0.9761  0.9522  
+8  0.8247  0.6258  
+9  0.7511  0.6278
+
+[Cell 19] Section: 10. Results Comparison
+--------------------------------------------------
+  📊 Image: images/02_model_comparison_charts.png
+
+======================================================================
+  ## 11. Save Outputs
+======================================================================
+
+[Cell 20] Section: 11. Save Outputs
+--------------------------------------------------
+All outputs saved to: /kaggle/working/code_smell/outputs
+Final metrics:
+  📋 Table: tables/final_metrics_summary.html
+model  accuracy  precision  recall      f1     mcc  \
+0  XGBoost + TF-IDF word n-gram    0.8712     0.8438  0.8912  0.8669  0.7433   
+5  Artigenz-Coder-DS-6.7B QLoRA    0.9041     0.8734  0.9312  0.9014  0.8099   
+
+   roc_auc  
+0   0.9409  
+5   0.9713
+
+======================================================================
+  ## 12. Training Curves
+======================================================================
+
+[Cell 21] Section: 12. Training Curves
+--------------------------------------------------
+  📊 Image: images/03_training_loss_curve.png
+Training curves saved.
+
+======================================================================
+  ## Summary
+======================================================================
+
+======================================================================
+  ### Outputs
+======================================================================

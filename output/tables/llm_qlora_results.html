@@ -1,0 +1,112 @@
+<html><head><title>9.6 Evaluate LLM</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 20px; background: #f9f9f9; }
+    table { border-collapse: collapse; margin: 10px 0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: right; font-size: 13px; }
+    th { background: #2c3e50; color: white; font-weight: 600; }
+    tr:nth-child(even) { background: #f2f6fa; }
+    tr:hover { background: #e8f0fe; }
+    h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 5px; }
+</style>
+</head><body>
+<h2>9.6 Evaluate LLM</h2>
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>model</th>
+      <th>scope</th>
+      <th>group</th>
+      <th>n</th>
+      <th>accuracy</th>
+      <th>precision</th>
+      <th>recall</th>
+      <th>f1</th>
+      <th>mcc</th>
+      <th>roc_auc</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>overall</td>
+      <td>all</td>
+      <td>1700</td>
+      <td>0.904118</td>
+      <td>0.873388</td>
+      <td>0.931250</td>
+      <td>0.901391</td>
+      <td>0.809850</td>
+      <td>0.971314</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>smell</td>
+      <td>ComplexConditional</td>
+      <td>449</td>
+      <td>0.988864</td>
+      <td>0.978166</td>
+      <td>1.000000</td>
+      <td>0.988962</td>
+      <td>0.977972</td>
+      <td>0.998849</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>smell</td>
+      <td>ComplexMethod</td>
+      <td>450</td>
+      <td>0.975556</td>
+      <td>0.953390</td>
+      <td>1.000000</td>
+      <td>0.976139</td>
+      <td>0.952250</td>
+      <td>0.994074</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>smell</td>
+      <td>FeatureEnvy</td>
+      <td>450</td>
+      <td>0.804444</td>
+      <td>0.747292</td>
+      <td>0.920000</td>
+      <td>0.824701</td>
+      <td>0.625832</td>
+      <td>0.892128</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>Artigenz-Coder-DS-6.7B QLoRA</td>
+      <td>smell</td>
+      <td>MultifacetedAbstraction</td>
+      <td>351</td>
+      <td>0.831909</td>
+      <td>0.801802</td>
+      <td>0.706349</td>
+      <td>0.751055</td>
+      <td>0.627800</td>
+      <td>0.913457</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</body></html>

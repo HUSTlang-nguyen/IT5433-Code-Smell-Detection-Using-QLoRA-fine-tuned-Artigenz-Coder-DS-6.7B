@@ -1,0 +1,469 @@
+% !TEX program = pdflatex
+\documentclass[conference, 10pt]{IEEEtran}
+
+% ── Packages ──
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{balance}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{url}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black,
+}
+
+% ── Code listing style ──
+\lstset{
+    basicstyle=\ttfamily\scriptsize,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!5},
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!50!black}\itshape,
+    stringstyle=\color{red!70!black},
+}
+
+% ── Title ──
+\title{Code Smell Detection in Java Using QLoRA-Fine-Tuned\\Large Language Models: A Comparative Study}
+
+\author{
+    \IEEEauthorblockN{Ngoc Chau}
+    \IEEEauthorblockA{
+        School of Information and Communication Technology (SoICT)\\
+        Hanoi University of Science and Technology (HUST)\\
+        Course: IT5433 --- LLM for Software Development\\
+        Email: ngocchau666@example.com
+    }
+}
+
+\begin{document}
+
+\maketitle
+
+% ══════════════════════════════════════════════════════════════
+% ABSTRACT
+% ══════════════════════════════════════════════════════════════
+\begin{abstract}
+Code smells are structural indicators of potential maintainability and design issues in software systems. Automated detection of code smells remains challenging due to the semantic complexity and contextual nature of source code patterns. In this paper, we present a comparative study between a traditional machine learning baseline (XGBoost with TF-IDF word n-gram features) and a Large Language Model (LLM) approach using QLoRA-fine-tuned Artigenz-Coder-DS-6.7B for detecting four types of Java code smells: \textit{Complex Method}, \textit{Complex Conditional}, \textit{Feature Envy}, and \textit{Multifaceted Abstraction}. Using the DeepLearningSmells dataset with 11,283 Java code samples, our fine-tuned LLM achieves an overall F1 score of 0.9014 and MCC of 0.8099, outperforming the XGBoost baseline (F1=0.8669, MCC=0.7433) by +3.45\% and +6.66\% respectively. Notably, the LLM demonstrates dramatic improvement on \textit{Complex Conditional} detection (F1: 0.8651$\rightarrow$0.9890, MCC: 0.7220$\rightarrow$0.9780), suggesting that code-specialized LLMs can capture deep structural patterns that feature-engineering approaches miss. We train the 6.7B parameter model using 4-bit QLoRA quantization with only 0.59\% trainable parameters on consumer-grade GPU hardware (NVIDIA T4$\times$2), demonstrating the practical feasibility of LLM-based code analysis.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Code Smell Detection, Large Language Models, QLoRA, Fine-tuning, Software Quality, Static Analysis, Java
+\end{IEEEkeywords}
+
+% ══════════════════════════════════════════════════════════════
+% 1. INTRODUCTION
+% ══════════════════════════════════════════════════════════════
+\section{Introduction}
+
+Code smells are surface-level indicators of deeper design problems in software systems~\cite{fowler1999refactoring}. While they do not necessarily indicate bugs, their presence correlates with increased maintenance effort, reduced readability, and higher defect density~\cite{sharma2018survey}. Common examples include overly long methods, convoluted conditional logic, classes that access external data excessively, and abstractions that conflate unrelated concerns.
+
+Traditional code smell detection approaches rely on metric-based heuristics (e.g., cyclomatic complexity thresholds) or hand-crafted rules. More recent work has explored machine learning classifiers trained on engineered features extracted from Abstract Syntax Trees (ASTs) or code metrics. However, these approaches require significant domain expertise to design effective feature representations and may fail to capture the nuanced semantic patterns that characterize certain smell types.
+
+The emergence of Large Language Models (LLMs) pre-trained on massive code corpora has opened new possibilities for code understanding tasks. Models such as CodeLlama, StarCoder, and DeepSeek-Coder demonstrate strong performance across various software engineering tasks including code generation, bug detection, and code review. Their deep understanding of code syntax and semantics suggests they could excel at detecting subtle structural anti-patterns.
+
+In this work, we investigate whether a QLoRA-fine-tuned code-specialized LLM can outperform a strong traditional ML baseline for Java code smell detection. Specifically, our contributions are:
+
+\begin{enumerate}[leftmargin=*]
+    \item A comparative evaluation of XGBoost with TF-IDF word n-gram features versus QLoRA-fine-tuned Artigenz-Coder-DS-6.7B on four code smell types from the DeepLearningSmells benchmark.
+    \item An efficient fine-tuning pipeline using 4-bit QLoRA quantization that trains a 6.7B parameter model with only 0.59\% trainable parameters on consumer-grade GPUs.
+    \item A detailed per-smell analysis revealing that LLMs particularly excel at detecting semantic-level smells (e.g., \textit{Complex Conditional}) while traditional methods remain competitive on metric-correlated smells (e.g., \textit{Complex Method}).
+\end{enumerate}
+
+% ══════════════════════════════════════════════════════════════
+% 2. RELATED WORK
+% ══════════════════════════════════════════════════════════════
+\section{Related Work}
+
+\subsection{Code Smell Detection}
+
+Fowler~\cite{fowler1999refactoring} originally catalogued code smells as indicators suggesting refactoring opportunities. Subsequent research has developed automated detection tools, broadly categorized into: (1)~\textit{metric-based} approaches using thresholds on software metrics such as Lines of Code (LOC), Cyclomatic Complexity (CC), and Coupling Between Objects (CBO)~\cite{lanza2006object}; (2)~\textit{rule-based} tools like PMD, Checkstyle, and DesigniteJava that encode expert-defined patterns; and (3)~\textit{learning-based} methods that train classifiers on labeled smell instances.
+
+Sharma et al.~\cite{sharma2021deep} introduced the DeepLearningSmells dataset and demonstrated that deep learning models (CNNs and RNNs) applied to raw source code can detect smells without explicit feature engineering. Their work showed that treating code as text and learning representations directly from character or token sequences is a viable approach.
+
+\subsection{LLMs for Code Understanding}
+
+Recent code-specialized LLMs, including CodeLlama~\cite{roziere2023code}, StarCoder~\cite{li2023starcoder}, and DeepSeek-Coder~\cite{guo2024deepseek}, have demonstrated remarkable capabilities in understanding code semantics. These models are pre-trained on large-scale code corpora and can be efficiently adapted to downstream tasks through parameter-efficient fine-tuning techniques.
+
+\subsection{Parameter-Efficient Fine-Tuning}
+
+QLoRA~\cite{dettmers2023qlora} combines 4-bit quantization with Low-Rank Adaptation (LoRA)~\cite{hu2022lora} to enable fine-tuning of billion-parameter models on limited GPU memory. By freezing the base model in 4-bit precision and training small rank-decomposition matrices, QLoRA achieves performance comparable to full fine-tuning while requiring only a fraction of the memory and compute.
+
+% ══════════════════════════════════════════════════════════════
+% 3. METHODOLOGY
+% ══════════════════════════════════════════════════════════════
+\section{Methodology}
+
+\subsection{Problem Formulation}
+
+We formulate code smell detection as a binary classification task. Given a Java code snippet $x$ and a target smell type $s \in \mathcal{S}$, the goal is to predict $y \in \{0, 1\}$ indicating whether $x$ exhibits smell $s$. The set of target smells is:
+
+\begin{equation}
+    \mathcal{S} = \left\{
+        \begin{array}{l}
+            \textit{ComplexMethod},\\
+            \textit{ComplexConditional},\\
+            \textit{FeatureEnvy},\\
+            \textit{MultifacetedAbstraction}
+        \end{array}
+    \right\}
+\end{equation}
+
+Table~\ref{tab:smell_definitions} provides the definition of each smell type.
+
+\begin{table}[htbp]
+\centering
+\caption{Code Smell Type Definitions}
+\label{tab:smell_definitions}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}p{2.6cm}p{5.2cm}@{}}
+\toprule
+\textbf{Smell Type} & \textbf{Definition} \\
+\midrule
+Complex Method & A method that is too long, performs too many responsibilities, or is difficult to understand. \\
+Complex Conditional & A method with deeply nested or hard-to-read conditional logic. \\
+Feature Envy & A class or method that uses data from another class more than its own. \\
+Multifaceted Abstraction & A class that mixes multiple unrelated responsibilities or concerns. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dataset}
+
+We use the DeepLearningSmells dataset~\cite{sharma2021deep}, which provides labeled Java source code files organized by smell type. The original dataset is heavily imbalanced (e.g., \textit{MultifacetedAbstraction} has only 847 positive vs. 318,651 negative samples). To create a manageable and balanced training set, we perform stratified sampling: up to 1,500 positive and 1,500 negative samples per smell type. After deduplication based on SHA-256 code hashes, we obtain 11,283 unique samples.
+
+\begin{table}[htbp]
+\centering
+\caption{Dataset Statistics After Sampling and Deduplication}
+\label{tab:dataset_stats}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Smell Type} & \textbf{Pos (orig.)} & \textbf{Neg (orig.)} & \textbf{Pos (sel.)} & \textbf{Neg (sel.)} \\
+\midrule
+ComplexMethod & 45,273 & 2,227,302 & 1,493 & 1,496 \\
+ComplexConditional & 20,379 & 2,252,196 & 1,484 & 1,493 \\
+FeatureEnvy & 3,429 & 316,069 & 1,495 & 1,496 \\
+MultifacetedAbstraction & 847 & 318,651 & 833 & 1,493 \\
+\midrule
+\textbf{Total} & & & \textbf{5,305} & \textbf{5,978} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We split the data using stratified random sampling within each \texttt{(smell, label)} group: 70\% train, 15\% validation, 15\% test, yielding \textbf{7,896} training, \textbf{1,687} validation, and \textbf{1,700} test samples.
+
+\subsection{Baseline: XGBoost + TF-IDF}
+
+Our baseline model uses XGBoost~\cite{chen2016xgboost} with TF-IDF word n-gram features. The text representation concatenates metadata (language and smell type) with the source code:
+
+\begin{lstlisting}[language=Python, caption=Baseline text format]
+Language: Java
+Target smell: {smell_type}
+Code:
+{source_code}
+\end{lstlisting}
+
+We extract TF-IDF features using word-level unigrams and bigrams with a vocabulary of up to 200,000 features (\texttt{min\_df=2}). The XGBoost classifier uses 300 estimators, max depth 6, learning rate 0.1, and automatic class weight balancing via \texttt{scale\_pos\_weight}.
+
+\subsection{LLM: Artigenz-Coder-DS-6.7B + QLoRA}
+
+\subsubsection{Model Selection}
+We use Artigenz-Coder-DS-6.7B, a code-specialized LLM based on the DeepSeek-Coder architecture with 6.7 billion parameters. The model is pre-trained on a diverse corpus of programming languages, making it well-suited for understanding Java code patterns.
+
+\subsubsection{Quantization and LoRA Configuration}
+We apply QLoRA with the configuration shown in Table~\ref{tab:qlora_config}. The base model is loaded in 4-bit NF4 (NormalFloat4) precision with double quantization. LoRA adapters are attached to all linear projection layers in the attention and feed-forward blocks.
+
+\begin{table}[htbp]
+\centering
+\caption{QLoRA Fine-Tuning Configuration}
+\label{tab:qlora_config}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Base model & Artigenz-Coder-DS-6.7B \\
+Quantization & 4-bit NF4, double quantization \\
+Compute dtype & float16 \\
+LoRA rank ($r$) & 16 \\
+LoRA alpha ($\alpha$) & 32 \\
+LoRA dropout & 0.05 \\
+Target modules & q, k, v, o, gate, up, down proj \\
+Trainable params & 39,976,960 / 6,780,489,728 (0.59\%) \\
+\midrule
+Optimizer & Paged AdamW 8-bit \\
+Learning rate & $2 \times 10^{-4}$ \\
+Epochs & 1.0 \\
+Batch size & 1 (gradient accumulation: 16) \\
+Effective batch size & 16 \\
+Max sequence length & 1,024 tokens \\
+FP16 training & Yes \\
+Total training steps & 494 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Prompt Design}
+We formulate the task as a YES/NO question-answering problem using the model's chat template. The prompt structure follows:
+
+\begin{lstlisting}[caption=LLM prompt template]
+System: You are a code quality expert.
+Analyze the given code and determine if
+it contains the specified code smell.
+
+User:
+Language: Java
+Target smell: {smell_type}
+Definition: {smell_definition}
+
+Code:
+{source_code}
+
+Does the above code contain the specified
+code smell? Answer only YES or NO.
+\end{lstlisting}
+
+During training, we apply causal language modeling loss only on the answer tokens (\texttt{YES}/\texttt{NO} + EOS), masking the prompt tokens with \texttt{labels=-100}.
+
+\subsubsection{Inference}
+At inference time, we extract the logits at the last token position and compute a softmax over the \texttt{YES} and \texttt{NO} token IDs to obtain a probability score. A threshold of 0.5 is applied for binary classification.
+
+\subsection{Evaluation Metrics}
+
+We report six metrics: \textbf{Accuracy}, \textbf{Precision}, \textbf{Recall}, \textbf{F1-score}, \textbf{Matthews Correlation Coefficient (MCC)}, and \textbf{ROC-AUC}. We use F1 and MCC as primary metrics because they are robust to class imbalance~\cite{chicco2020mcc}. Checkpoint selection is performed on the validation set using MCC as the criterion.
+
+% ══════════════════════════════════════════════════════════════
+% 4. EXPERIMENTS
+% ══════════════════════════════════════════════════════════════
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+All experiments are conducted on Kaggle's cloud platform using two NVIDIA Tesla T4 GPUs (15 GB VRAM each). The XGBoost baseline trains in approximately 5 minutes. The QLoRA fine-tuning runs for 494 steps (1 epoch), completing in approximately 9.5 hours with gradient checkpointing enabled.
+
+\subsection{Dataset Analysis}
+
+Figure~\ref{fig:eda} presents an exploratory analysis of the dataset. The class distribution is approximately balanced for three smell types, while \textit{MultifacetedAbstraction} shows moderate imbalance (833 positive vs. 1,493 negative). Code length varies significantly across smell types: \textit{ComplexConditional} and \textit{ComplexMethod} tend to have shorter snippets (median $\sim$500--800 characters), while \textit{FeatureEnvy} and \textit{MultifacetedAbstraction} contain longer class-level code (median $\sim$2,200--2,600 characters).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/01_eda_dataset_overview.png}
+    \caption{Exploratory data analysis: (a) class distribution per smell type, (b) code length histogram, (c) overall label balance, (d) code length boxplots by smell type.}
+    \label{fig:eda}
+\end{figure}
+
+\subsection{Training Dynamics}
+
+Figure~\ref{fig:training_curve} shows the training loss curve for the QLoRA fine-tuning process. The loss drops sharply from $\sim$4.1 to $\sim$0.3 within the first 50 steps, then gradually converges to $\sim$0.07 by step 494. The smooth convergence without spikes indicates stable training despite the aggressive 4-bit quantization.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/03_training_loss_curve.png}
+    \caption{Training loss curve for Artigenz-Coder-DS-6.7B QLoRA fine-tuning over 494 steps (1 epoch).}
+    \label{fig:training_curve}
+\end{figure}
+
+\subsection{Checkpoint Selection}
+
+We evaluate three checkpoints on the validation set (n=1,687) to select the best model. Table~\ref{tab:checkpoint_selection} shows that performance improves monotonically, with checkpoint-494 (final) achieving the highest MCC and F1.
+
+\begin{table}[htbp]
+\centering
+\caption{Checkpoint Selection on Validation Set (n=1,687)}
+\label{tab:checkpoint_selection}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Checkpoint} & \textbf{MCC} & \textbf{F1} \\
+\midrule
+checkpoint-200 & 0.7483 & 0.8706 \\
+checkpoint-400 & 0.8072 & 0.9004 \\
+\textbf{checkpoint-494} & \textbf{0.8323} & \textbf{0.9129} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ══════════════════════════════════════════════════════════════
+% 5. RESULTS
+% ══════════════════════════════════════════════════════════════
+\section{Results}
+
+\subsection{Overall Comparison}
+
+Table~\ref{tab:overall_results} presents the overall test set results. The QLoRA-fine-tuned LLM outperforms the XGBoost baseline across all metrics, with the most significant improvement in MCC (+8.96\% relative improvement), indicating substantially better correlation between predicted and actual labels.
+
+\begin{table}[htbp]
+\centering
+\caption{Overall Results on Test Set (n=1,700)}
+\label{tab:overall_results}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Acc} & \textbf{Prec} & \textbf{Rec} & \textbf{F1} & \textbf{MCC} & \textbf{AUC} \\
+\midrule
+XGBoost + TF-IDF & 0.871 & 0.844 & 0.891 & 0.867 & 0.743 & 0.941 \\
+\textbf{LLM QLoRA} & \textbf{0.904} & \textbf{0.873} & \textbf{0.931} & \textbf{0.901} & \textbf{0.810} & \textbf{0.971} \\
+\midrule
+$\Delta$ Improvement & +3.3\% & +2.9\% & +4.0\% & +3.4\% & +6.7\% & +3.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Per-Smell Analysis}
+
+Table~\ref{tab:per_smell_results} provides a detailed breakdown by smell type, revealing important differences in model behavior.
+
+\begin{table}[htbp]
+\centering
+\caption{Per-Smell Results on Test Set}
+\label{tab:per_smell_results}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Smell Type} & \textbf{Model} & \textbf{Acc} & \textbf{F1} & \textbf{MCC} & \textbf{AUC} \\
+\midrule
+\multirow{2}{*}{\textit{ComplexCond.}}
+    & XGBoost & 0.860 & 0.865 & 0.722 & 0.936 \\
+    & \textbf{LLM QLoRA} & \textbf{0.989} & \textbf{0.989} & \textbf{0.978} & \textbf{0.999} \\
+\midrule
+\multirow{2}{*}{\textit{ComplexMethod}}
+    & \textbf{XGBoost} & \textbf{0.982} & \textbf{0.983} & \textbf{0.965} & \textbf{0.992} \\
+    & LLM QLoRA & 0.976 & 0.976 & 0.952 & 0.994 \\
+\midrule
+\multirow{2}{*}{\textit{FeatureEnvy}}
+    & XGBoost & 0.784 & 0.795 & 0.572 & 0.843 \\
+    & \textbf{LLM QLoRA} & \textbf{0.804} & \textbf{0.825} & \textbf{0.626} & \textbf{0.892} \\
+\midrule
+\multirow{2}{*}{\textit{MultifacetedAbs.}}
+    & \textbf{XGBoost} & \textbf{0.855} & \textbf{0.794} & \textbf{0.682} & \textbf{0.925} \\
+    & LLM QLoRA & 0.832 & 0.751 & 0.628 & 0.913 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Visual Comparison}
+
+Figure~\ref{fig:comparison} provides a visual comparison of both models across all metrics and smell types.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/02_model_comparison_charts.png}
+    \caption{Side-by-side comparison: (left) overall metrics, (center) F1 per smell, (right) MCC per smell.}
+    \label{fig:comparison}
+\end{figure}
+
+% ══════════════════════════════════════════════════════════════
+% 6. DISCUSSION
+% ══════════════════════════════════════════════════════════════
+\section{Discussion}
+
+\subsection{Where the LLM Excels}
+
+The most striking result is the LLM's near-perfect detection of \textit{Complex Conditional} (F1=0.989, MCC=0.978), dramatically outperforming XGBoost (F1=0.865, MCC=0.722). This smell type involves deeply nested or convoluted conditional logic --- a pattern that requires understanding code structure and control flow semantics. The LLM's pre-training on millions of code files likely provides it with an implicit understanding of ``normal'' vs. ``abnormal'' conditional nesting patterns, enabling it to recognize this smell with high confidence.
+
+Similarly, the LLM shows meaningful improvement on \textit{Feature Envy} (F1: 0.795$\rightarrow$0.825, MCC: 0.572$\rightarrow$0.626), which requires recognizing cross-class data access patterns --- a semantic understanding task that benefits from the model's pre-trained code comprehension.
+
+\subsection{Where XGBoost Wins}
+
+Interestingly, XGBoost outperforms the LLM on two smell types:
+
+\begin{itemize}[leftmargin=*]
+    \item \textit{Complex Method} (F1: 0.983 vs. 0.976): This smell strongly correlates with simple code metrics like method length and cyclomatic complexity. TF-IDF features effectively capture these signals through word frequency patterns, making this an ``easy'' problem for traditional ML.
+    \item \textit{Multifaceted Abstraction} (F1: 0.794 vs. 0.751): This class-level smell suffers from limited positive samples (only 833 out of 847 original positives). The LLM may be underfitting on this underrepresented category due to insufficient training examples, while XGBoost's feature engineering approach is more sample-efficient.
+\end{itemize}
+
+\subsection{Practical Considerations}
+
+\textbf{Training Efficiency.} Our QLoRA approach enables fine-tuning a 6.7B parameter model with only 40M trainable parameters (0.59\%) on consumer GPUs. The total training time of $\sim$9.5 hours on two T4 GPUs is practical for research settings.
+
+\textbf{Inference Cost.} The LLM requires $\sim$4.5 GB GPU memory for inference (4-bit quantized), making it deployable on modern consumer GPUs. However, inference is significantly slower than XGBoost ($\sim$1 second per sample vs. milliseconds), which may limit real-time IDE integration.
+
+\textbf{Code Length Limitation.} We truncate code to 1,024 tokens (6,000 characters) due to GPU memory constraints. This may disadvantage the LLM on long class files common in \textit{FeatureEnvy} and \textit{MultifacetedAbstraction} (median 2,200--2,600 characters, with outliers exceeding 100K characters).
+
+\subsection{Threats to Validity}
+
+\textbf{Internal validity.} Our sampling strategy selects up to 1,500 samples per class, which may not be representative of the full distribution. The 70/15/15 split is stratified but uses a single random seed.
+
+\textbf{External validity.} Results are specific to the DeepLearningSmells Java dataset and four smell types. Generalization to other languages, smell types, or labeling methodologies requires further investigation.
+
+\textbf{Construct validity.} Code smell labeling is inherently subjective. The DeepLearningSmells dataset uses DesigniteJava's automated detection as ground truth, which may not align with expert judgment in all cases.
+
+% ══════════════════════════════════════════════════════════════
+% 7. CONCLUSION
+% ══════════════════════════════════════════════════════════════
+\section{Conclusion}
+
+We presented a comparative study of XGBoost with TF-IDF features and QLoRA-fine-tuned Artigenz-Coder-DS-6.7B for Java code smell detection. Our key findings are:
+
+\begin{enumerate}[leftmargin=*]
+    \item The QLoRA-fine-tuned LLM achieves an overall F1 of 0.901 and MCC of 0.810, outperforming the XGBoost baseline (F1=0.867, MCC=0.743) on the test set.
+    \item The LLM shows dramatic advantages on semantic-level smells (\textit{Complex Conditional}: +12.4\% F1), while XGBoost remains competitive on metric-correlated smells (\textit{Complex Method}).
+    \item QLoRA enables efficient fine-tuning of a 6.7B parameter model with only 0.59\% trainable parameters, making LLM-based code smell detection practical on consumer hardware.
+\end{enumerate}
+
+Future work could explore: (1)~ensemble approaches combining LLM and XGBoost predictions, (2)~longer context windows to handle full class files, (3)~multi-label detection to identify multiple smells simultaneously, and (4)~evaluation on additional smell types and programming languages.
+
+% ══════════════════════════════════════════════════════════════
+% REFERENCES
+% ══════════════════════════════════════════════════════════════
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{10}
+
+\bibitem{fowler1999refactoring}
+M.~Fowler, \textit{Refactoring: Improving the Design of Existing Code}.
+\newblock Addison-Wesley, 1999.
+
+\bibitem{sharma2018survey}
+T.~Sharma and D.~Spinellis, ``A survey on software smells,''
+\textit{Journal of Systems and Software}, vol.~138, pp.~158--173, 2018.
+
+\bibitem{sharma2021deep}
+T.~Sharma, V.~Efstathiou, P.~Louridas, and D.~Spinellis, ``Code smell detection by deep direct-learning and transfer-learning,''
+\textit{Journal of Systems and Software}, vol.~176, p.~110936, 2021.
+
+\bibitem{lanza2006object}
+M.~Lanza and R.~Marinescu, \textit{Object-Oriented Metrics in Practice}.
+\newblock Springer, 2006.
+
+\bibitem{roziere2023code}
+B.~Rozi{\`e}re, J.~Gehring, F.~Gloeckle, et al., ``Code Llama: Open foundation models for code,'' \textit{arXiv preprint arXiv:2308.12950}, 2023.
+
+\bibitem{li2023starcoder}
+R.~Li, L.~B.~Allal, Y.~Zi, et al., ``StarCoder: May the source be with you!'' \textit{arXiv preprint arXiv:2305.06161}, 2023.
+
+\bibitem{guo2024deepseek}
+D.~Guo, Q.~Zhu, D.~Yang, et al., ``DeepSeek-Coder: When the large language model meets programming,'' \textit{arXiv preprint arXiv:2401.14196}, 2024.
+
+\bibitem{dettmers2023qlora}
+T.~Dettmers, A.~Pagnoni, A.~Holtzman, and L.~Zettlemoyer, ``QLoRA: Efficient finetuning of quantized language models,''
+\textit{Advances in Neural Information Processing Systems}, vol.~36, 2023.
+
+\bibitem{hu2022lora}
+E.~J.~Hu, Y.~Shen, P.~Wallis, et al., ``LoRA: Low-rank adaptation of large language models,''
+\textit{International Conference on Learning Representations (ICLR)}, 2022.
+
+\bibitem{chen2016xgboost}
+T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,''
+\textit{ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, pp.~785--794, 2016.
+
+\bibitem{chicco2020mcc}
+D.~Chicco and G.~Jurman, ``The advantages of the Matthews correlation coefficient (MCC) over F1 score and accuracy in binary classification evaluation,''
+\textit{BMC Genomics}, vol.~21, no.~1, p.~6, 2020.
+
+\end{thebibliography}
+
+\end{document}

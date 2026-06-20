@@ -1,0 +1,209 @@
+<html><head><title>6. Train / Validation / Test Split</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 20px; background: #f9f9f9; }
+    table { border-collapse: collapse; margin: 10px 0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: right; font-size: 13px; }
+    th { background: #2c3e50; color: white; font-weight: 600; }
+    tr:nth-child(even) { background: #f2f6fa; }
+    tr:hover { background: #e8f0fe; }
+    h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 5px; }
+</style>
+</head><body>
+<h2>6. Train / Validation / Test Split</h2>
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>smell</th>
+      <th>label</th>
+      <th>split</th>
+      <th>n</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>ComplexConditional</td>
+      <td>0</td>
+      <td>test</td>
+      <td>225</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>ComplexConditional</td>
+      <td>0</td>
+      <td>train</td>
+      <td>1045</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>ComplexConditional</td>
+      <td>0</td>
+      <td>validation</td>
+      <td>223</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>ComplexConditional</td>
+      <td>1</td>
+      <td>test</td>
+      <td>224</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>ComplexConditional</td>
+      <td>1</td>
+      <td>train</td>
+      <td>1038</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>ComplexConditional</td>
+      <td>1</td>
+      <td>validation</td>
+      <td>222</td>
+    </tr>
+    <tr>
+      <th>6</th>
+      <td>ComplexMethod</td>
+      <td>0</td>
+      <td>test</td>
+      <td>225</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>ComplexMethod</td>
+      <td>0</td>
+      <td>train</td>
+      <td>1047</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>ComplexMethod</td>
+      <td>0</td>
+      <td>validation</td>
+      <td>224</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>ComplexMethod</td>
+      <td>1</td>
+      <td>test</td>
+      <td>225</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>ComplexMethod</td>
+      <td>1</td>
+      <td>train</td>
+      <td>1045</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>ComplexMethod</td>
+      <td>1</td>
+      <td>validation</td>
+      <td>223</td>
+    </tr>
+    <tr>
+      <th>12</th>
+      <td>FeatureEnvy</td>
+      <td>0</td>
+      <td>test</td>
+      <td>225</td>
+    </tr>
+    <tr>
+      <th>13</th>
+      <td>FeatureEnvy</td>
+      <td>0</td>
+      <td>train</td>
+      <td>1047</td>
+    </tr>
+    <tr>
+      <th>14</th>
+      <td>FeatureEnvy</td>
+      <td>0</td>
+      <td>validation</td>
+      <td>224</td>
+    </tr>
+    <tr>
+      <th>15</th>
+      <td>FeatureEnvy</td>
+      <td>1</td>
+      <td>test</td>
+      <td>225</td>
+    </tr>
+    <tr>
+      <th>16</th>
+      <td>FeatureEnvy</td>
+      <td>1</td>
+      <td>train</td>
+      <td>1046</td>
+    </tr>
+    <tr>
+      <th>17</th>
+      <td>FeatureEnvy</td>
+      <td>1</td>
+      <td>validation</td>
+      <td>224</td>
+    </tr>
+    <tr>
+      <th>18</th>
+      <td>MultifacetedAbstraction</td>
+      <td>0</td>
+      <td>test</td>
+      <td>225</td>
+    </tr>
+    <tr>
+      <th>19</th>
+      <td>MultifacetedAbstraction</td>
+      <td>0</td>
+      <td>train</td>
+      <td>1045</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>MultifacetedAbstraction</td>
+      <td>0</td>
+      <td>validation</td>
+      <td>223</td>
+    </tr>
+    <tr>
+      <th>21</th>
+      <td>MultifacetedAbstraction</td>
+      <td>1</td>
+      <td>test</td>
+      <td>126</td>
+    </tr>
+    <tr>
+      <th>22</th>
+      <td>MultifacetedAbstraction</td>
+      <td>1</td>
+      <td>train</td>
+      <td>583</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>MultifacetedAbstraction</td>
+      <td>1</td>
+      <td>validation</td>
+      <td>124</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</body></html>
