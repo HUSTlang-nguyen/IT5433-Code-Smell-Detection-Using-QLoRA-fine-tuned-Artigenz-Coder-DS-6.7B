@@ -1,0 +1,20 @@
+# Kaggle Datasets and Archives
+dataset_info/
+dataset_java/
+*.7z
+*.zip
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# IDEs
+.vscode/
+.idea/
+
+# Output and logs
+output/
+report.zip
